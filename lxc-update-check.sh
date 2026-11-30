@@ -40,7 +40,7 @@
 # The help page lists the commands to snapshot and update a container by hand.
 
 # Version: date of the build and a running number for builds on the same day
-VERSION="2026.11.10-3"
+VERSION="2026.11.12-7"
 
 set -u
 
@@ -58,6 +58,7 @@ EXCLUDE="${EXCLUDE:-}"                       # CT IDs to skip, e.g. "105 112"
 LANG_FILE="${LANG_FILE:-$ETC/lang/de.lang}"   # language file
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"             # optional, raises the GitHub rate limit
 CRON_ENABLED="${CRON_ENABLED:-1}"            # 1 = automatic check via cron job
+SEC_INFO="${SEC_INFO:-1}"                    # 1 = short info on security updates (OSV.dev, changelog)
 # Schedule as a cron expression: minute hour day month weekday
 #   daily 02:00:  0 2 * * *     Sundays 03:00:  0 3 * * 0     Mon + Thu 02:30:  30 2 * * 1,4
 CRON_RE='^([0-9A-Za-z*/,-]{1,30} ){4}[0-9A-Za-z*/,-]{1,30}$'
@@ -136,6 +137,10 @@ L[pk_package]="Paket"
 L[pk_installed]="Installiert"
 L[pk_available]="Verfügbar"
 L[pkg_new]="neu"
+L[secinfo_osv]="Sicherheitsmeldungen zu {src} (OSV.dev):"
+L[secinfo_changelog]="Changelog {src} {ver}:"
+L[secinfo_more]="+{n} weitere:"
+L[secinfo_none]="Keine Details gefunden (OSV.dev, Changelog)."
 L[tag_security]="Security"
 L[tag_n_security]="{n} Security"
 
@@ -257,8 +262,9 @@ L[snap_btn_delete]="Löschen"
 L[confirm_delete]="Snapshot „{snap}“ von Container {id} ({name}) löschen?\n\nDer Snapshot wird endgültig entfernt; zu diesem Stand kann der Container danach nicht mehr zurück. Der Container selbst bleibt unverändert."
 L[confirm_rollback]="Container {id} ({name}) auf den Snapshot „{snap}“ vom {date} zurücksetzen?\n\nAlle Änderungen seit diesem Snapshot gehen verloren, auch neue Daten der App. Läuft der Container, wird er dafür heruntergefahren und danach wieder gestartet."
 L[confirm_rollback_newer]="\n\nAchtung: Es gibt neuere Snapshots ({list}). Auf ZFS schlägt das Zurückspielen dann fehl; sie müssten vorher gelöscht werden."
-L[confirm_rollback_type]="Zur Bestätigung den Namen des Snapshots eingeben:\n\n{snap}"
-L[confirm_mismatch]="Der eingegebene Name stimmt nicht überein. Es wurde nichts geändert."
+L[confirm_rollback_type]="Container {id} wirklich auf „{snap}“ zurücksetzen?\n\nZur Bestätigung „{word}“ eingeben:"
+L[confirm_word]="ja"
+L[confirm_mismatch]="Nicht bestätigt. Es wurde nichts geändert."
 L[del_running]="Snapshot von Container {id} wird gelöscht …"
 L[rb_running]="Container {id} wird auf den Snapshot zurückgesetzt …"
 L[del_ok]="Snapshot „{snap}“ von Container {id} wurde gelöscht."
@@ -280,6 +286,7 @@ L[pw_prompt]="Passwort für Änderungen (steht auf dem Proxmox-Host in {pwfile})
 # Einstellungen im Browser ändern
 L[cfg_readonly]="nur in der Datei änderbar"
 L[cfg_CRON_ENABLED]="Automatische Prüfung (Cronjob) ein- oder ausschalten. „Jetzt prüfen“ funktioniert immer."
+L[cfg_SEC_INFO]="Kurzinfo zu jedem Sicherheitsupdate als Tooltip am Hinweis „Security“ in der Paketliste. Quellen: OSV.dev (api.osv.dev, vom Proxmox-Host aus) und der Changelog des Pakets (aus dem Container). Die Texte bleiben in der Sprache der Quelle, meist Englisch. Wirkt ab der nächsten Prüfung."
 L[cfg_CRON_SCHEDULE]="Zeitplan der automatischen Prüfung als Cron-Ausdruck mit fünf Feldern: Minute, Stunde, Tag, Monat, Wochentag (0 = Sonntag)."
 L[cron_examples]="Beispiele"
 L[tip_cron_examples]="Täglich um 02:00 Uhr:\n   0 2 * * *\nWöchentlich, sonntags um 03:00 Uhr:\n   0 3 * * 0\nZweimal wöchentlich, montags und donnerstags um 02:30 Uhr:\n   30 2 * * 1,4"
@@ -337,7 +344,8 @@ L[cfg_howto2]="Änderungen hier speichern oder die Datei auf dem Proxmox-Host be
 # Fehlermeldungen mit Lösungsvorschlag
 L[err_server]="Der Webdienst antwortet nicht.\nLösung: Auf dem Proxmox-Host „systemctl status lxc-update-web“ prüfen und bei Bedarf „systemctl restart lxc-update-web“ ausführen. Die Seite muss über http://host:port geöffnet sein, nicht als Datei.\nAlternative: Die Datei direkt bearbeiten mit „nano {file}“."
 L[err_oldserver]="Der Webdienst kennt diese Funktion nicht.\nLösung: Auf dem Proxmox-Host „lxc-update-check --install“ erneut ausführen."
-L[err_password]="Das Passwort ist falsch.\nLösung: Es steht auf dem Proxmox-Host in der Datei {pwfile} (anzeigen mit „cat {pwfile}“)."
+L[err_password]="Das Passwort ist falsch.\nLösung: Es steht auf dem Proxmox-Host in der Datei {pwfile} (anzeigen mit „cat {pwfile}“), nicht in der config."
+L[err_pw_typed]="Angekommen sind {n} Zeichen. Stimmt das mit der Länge des Passworts in der Datei überein? Wenn nicht, hat die Eingabe (z. B. ein Hotkey-Programm mit anderem Tastaturlayout) Zeichen verändert oder weggelassen."
 L[err_nopassword]="Es ist kein Passwort eingerichtet, deshalb sind Änderungen über den Browser gesperrt.\nLösung: Auf dem Proxmox-Host „lxc-update-check --install“ ausführen; dabei wird {pwfile} angelegt.\nAlternative: Die Datei direkt bearbeiten mit „nano {file}“."
 L[err_pwneeded]="Ohne Passwort geht es nicht.\nEs steht auf dem Proxmox-Host in der Datei {pwfile}."
 L[err_busy]="Es läuft gerade eine Prüfung oder ein Update.\nLösung: Warten, bis die Seite neu geladen wurde, und es dann erneut versuchen."
@@ -392,6 +400,10 @@ L[pk_package]="Package"
 L[pk_installed]="Installed"
 L[pk_available]="Available"
 L[pkg_new]="new"
+L[secinfo_osv]="Security advisories for {src} (OSV.dev):"
+L[secinfo_changelog]="Changelog {src} {ver}:"
+L[secinfo_more]="+{n} more:"
+L[secinfo_none]="No details found (OSV.dev, changelog)."
 L[tag_security]="Security"
 L[tag_n_security]="{n} security"
 
@@ -513,8 +525,9 @@ L[snap_btn_delete]="Delete"
 L[confirm_delete]="Delete snapshot \"{snap}\" of container {id} ({name})?\n\nThe snapshot is removed for good; the container cannot return to that state afterwards. The container itself stays as it is."
 L[confirm_rollback]="Reset container {id} ({name}) to snapshot \"{snap}\" from {date}?\n\nAll changes since this snapshot are lost, including new data of the app. If the container is running, it is shut down for this and started again afterwards."
 L[confirm_rollback_newer]="\n\nCaution: there are newer snapshots ({list}). On ZFS the rollback then fails; they would have to be deleted first."
-L[confirm_rollback_type]="To confirm, type the name of the snapshot:\n\n{snap}"
-L[confirm_mismatch]="The name you typed does not match. Nothing was changed."
+L[confirm_rollback_type]="Really reset container {id} to \"{snap}\"?\n\nTo confirm, type \"{word}\":"
+L[confirm_word]="yes"
+L[confirm_mismatch]="Not confirmed. Nothing was changed."
 L[del_running]="Deleting a snapshot of container {id} …"
 L[rb_running]="Resetting container {id} to the snapshot …"
 L[del_ok]="Snapshot \"{snap}\" of container {id} was deleted."
@@ -536,6 +549,7 @@ L[pw_prompt]="Password for changes (stored on the Proxmox host in {pwfile}):"
 # Changing settings in the browser
 L[cfg_readonly]="can only be changed in the file"
 L[cfg_CRON_ENABLED]="Switch the automatic check (cron job) on or off. \"Check now\" always works."
+L[cfg_SEC_INFO]="Short info on every security update as a tooltip on the \"Security\" mark in the package list. Sources: OSV.dev (api.osv.dev, queried from the Proxmox host) and the package changelog (from the container). Texts stay in the language of the source, usually English. Takes effect with the next check."
 L[cfg_CRON_SCHEDULE]="Schedule of the automatic check as a cron expression with five fields: minute, hour, day, month, weekday (0 = Sunday)."
 L[cron_examples]="Examples"
 L[tip_cron_examples]="Daily at 02:00:\n   0 2 * * *\nWeekly, Sundays at 03:00:\n   0 3 * * 0\nTwice a week, Mondays and Thursdays at 02:30:\n   30 2 * * 1,4"
@@ -593,7 +607,8 @@ L[cfg_howto2]="Save changes here or edit the file on the Proxmox host: nano {fil
 # Error messages with suggested fixes
 L[err_server]="The web service does not respond.\nFix: on the Proxmox host check \"systemctl status lxc-update-web\" and run \"systemctl restart lxc-update-web\" if needed. The page must be opened via http://host:port, not as a file.\nAlternative: edit the file directly with \"nano {file}\"."
 L[err_oldserver]="The web service does not know this function.\nFix: run \"lxc-update-check --install\" again on the Proxmox host."
-L[err_password]="The password is wrong.\nFix: it is stored on the Proxmox host in {pwfile} (show it with \"cat {pwfile}\")."
+L[err_password]="The password is wrong.\nFix: it is stored on the Proxmox host in {pwfile} (show it with \"cat {pwfile}\"), not in the config."
+L[err_pw_typed]="{n} characters arrived. Does that match the length of the password in the file? If not, the input (e.g. a hotkey tool with a different keyboard layout) changed or dropped characters."
 L[err_nopassword]="No password is set up, so changes from the browser are disabled.\nFix: run \"lxc-update-check --install\" on the Proxmox host; this creates {pwfile}.\nAlternative: edit the file directly with \"nano {file}\"."
 L[err_pwneeded]="A password is required.\nIt is stored on the Proxmox host in {pwfile}."
 L[err_busy]="A check or an update is currently running.\nFix: wait until the page has reloaded, then try again."
@@ -693,7 +708,7 @@ ICO
 # The job itself is executed by systemd via "lxc-update-check --dispatch".
 web_py() { cat <<'WEBPY'
 #!/usr/bin/env python3
-import sys, os, re, json, time, hmac, functools
+import sys, os, re, json, time, hmac, base64, unicodedata, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 PORT, DIR, REQUEST, LANG_DIR = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
@@ -702,6 +717,7 @@ PORT, DIR, REQUEST, LANG_DIR = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.a
 RULES = {
     "INCLUDE_HOST": r"[01]",
     "CRON_ENABLED": r"[01]",
+    "SEC_INFO": r"[01]",
     "CRON_SCHEDULE": r"([0-9A-Za-z*/,-]{1,30} ){4}[0-9A-Za-z*/,-]{1,30}",
     "TIMEOUT": r"[1-9][0-9]{0,4}",
     "EXCLUDE": r"[0-9 ]{0,200}",
@@ -710,12 +726,34 @@ RULES = {
 }
 
 
+def norm(p):
+    # same form for file and input: Unicode NFC, no surrounding spaces or line breaks
+    return unicodedata.normalize("NFC", p).strip()
+
+
 def password():
     try:
-        with open(os.path.join(os.environ.get("CREDENTIALS_DIRECTORY", ""), "webpass")) as f:
-            return f.read().strip()
+        with open(os.path.join(os.environ.get("CREDENTIALS_DIRECTORY", ""), "webpass"), encoding="utf-8", errors="replace") as f:
+            return norm(f.read())
     except OSError:
         return ""
+
+
+def given_password(headers):
+    # The browser sends the password as base64 of its UTF-8 bytes, so that every
+    # character (umlauts, €, …) arrives unchanged; plain X-Password still works.
+    b64 = headers.get("X-Password-B64", "")
+    if b64:
+        try:
+            return norm(base64.b64decode(b64, validate=True).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+    raw = headers.get("X-Password", "")
+    try:
+        raw = raw.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        pass
+    return norm(raw)
 
 
 def busy():
@@ -756,7 +794,8 @@ class Handler(SimpleHTTPRequestHandler):
             pw = password()
             if not pw:
                 return self.reply(403, error="nopassword")
-            if not hmac.compare_digest(self.headers.get("X-Password", "").encode(), pw.encode()):
+            given = given_password(self.headers)
+            if given is None or not hmac.compare_digest(given.encode("utf-8"), pw.encode("utf-8")):
                 time.sleep(1)
                 return self.reply(401, error="password")
         if path == "/refresh":
@@ -845,6 +884,13 @@ EOF
 
 # Automatic check: 1 = on, 0 = off
 CRON_ENABLED="$CRON_ENABLED"
+EOF
+    fi
+    if ! grep -q '^#\? *SEC_INFO=' "$ETC/config"; then
+        cat >> "$ETC/config" <<EOF
+
+# Short info on security updates as a tooltip (OSV.dev, package changelog): 1 = on, 0 = off
+SEC_INFO="$SEC_INFO"
 EOF
     fi
     if ! grep -q '^#\? *CRON_SCHEDULE=' "$ETC/config"; then
@@ -1004,7 +1050,7 @@ do_dispatch() {
             for k in "${!cfg[@]}"; do
                 v=${cfg[$k]}
                 case $k in
-                    INCLUDE_HOST|CRON_ENABLED) [[ $v =~ ^[01]$ ]] || continue ;;
+                    INCLUDE_HOST|CRON_ENABLED|SEC_INFO) [[ $v =~ ^[01]$ ]] || continue ;;
                     CRON_SCHEDULE) [[ $v =~ $CRON_RE ]] || continue ;;
                     TIMEOUT)      [[ $v =~ ^[1-9][0-9]{0,4}$ ]] || continue ;;
                     EXCLUDE)      [[ $v =~ ^[0-9\ ]*$ ]] || continue ;;
@@ -1083,6 +1129,9 @@ esac
 #   DOCK|<container>|<image>|<digests>|<version>    running Docker containers
 #   MAN|<name>|<owner/repo>|<version>     declared in /etc/lxc-update-check.conf
 #   PKG|<package>|<installed>|<new>|<security 0/1>
+#   OSREL|<ID>|<VERSION_ID>|<1 = LTS>     for the OSV.dev ecosystem (Debian:12, Ubuntu:24.04:LTS)
+#   SRC|<package>|<source package>|<installed source version>   security updates only (SEC_INFO=1)
+#   CHG|<source package>|<first changelog entry of the new version, lines separated by tabs>
 # cs_detect runs inside the container and reads from /usr/bin/update which
 # community-script belongs to the app. Output: <script name>|<base url or empty>. Two formats:
 #   old:  bash -c "$(curl -fsSL https://…/ct/<name>.sh)"
@@ -1105,9 +1154,11 @@ cs_detect() {
 EOS
 )
 
-SNIPPET=$CS_FUNC$'\n'$(cat <<'EOS'
+SNIPPET="SEC_INFO=$SEC_INFO"$'\n'$CS_FUNC$'\n'$(cat <<'EOS'
 . /etc/os-release 2>/dev/null
 echo "OS|${PRETTY_NAME:-?}"
+case ${VERSION:-} in *LTS*) lts=1 ;; *) lts=0 ;; esac
+echo "OSREL|${ID:-}|${VERSION_ID:-}|$lts"
 
 s=$(cs_detect)
 if [ -n "$s" ]; then echo "CS|$s"; fi
@@ -1176,14 +1227,33 @@ if command -v apt-get >/dev/null 2>&1; then
             break
         done
     fi
-    apt-get -s dist-upgrade 2>/dev/null | awk '
+    pk=$(apt-get -s dist-upgrade 2>/dev/null | awk '
         /^Inst / {
             name = $2; old = "NEW"
             if ($3 ~ /^\[/) { old = $3; gsub(/[][]/, "", old); new = $4 } else { new = $3 }
             gsub(/[()]/, "", new)
             sec = (tolower($0) ~ /security/) ? 1 : 0
             print "PKG|" name "|" old "|" new "|" sec
-        }'
+        }')
+    [ -n "$pk" ] && printf '%s\n' "$pk"
+    # Security updates: source package (OSV.dev knows those) and the first changelog
+    # entry of the new version, fetched once per source package
+    if [ "${SEC_INFO:-0}" = 1 ]; then
+        printf '%s\n' "$pk" | awk -F'|' '$5 == 1 { print $2 }' | {
+            seen=" "
+            while read -r p; do
+                sp=$(dpkg-query -W -f='${source:Package}|${source:Version}' "$p" 2>/dev/null) || continue
+                echo "SRC|$p|$sp"
+                sp=${sp%%|*}
+                case $seen in *" $sp "*) continue ;; esac
+                seen="$seen$sp "
+                cl=$(timeout 20 apt-get changelog -qq "$p" 2>/dev/null \
+                    | awk 'NR == 1 { next } /^ -- / { exit } NF { sub(/^ +/, ""); print }' \
+                    | head -n 30 | tr -d '|\r' | cut -c1-300 | paste -sd '\t' -)
+                [ -n "$cl" ] && echo "CHG|$sp|$cl"
+            done
+        }
+    fi
 elif command -v apk >/dev/null 2>&1; then
     apk update -q >/dev/null 2>&1 || echo "WARN|apk"
     apk version -l '<' 2>/dev/null | grep ' < ' \
@@ -1496,6 +1566,244 @@ if __name__ == "__main__":
 PY
 
 case $(uname -m) in aarch64|arm64) ARCH=arm64 ;; *) ARCH=amd64 ;; esac
+
+# Security advisories from OSV.dev (https://osv.dev) for the pending security updates.
+# Advisories are kept in $STATE/osv/ for a few days.
+OSV_PY="$CACHE/osv.py"
+cat > "$OSV_PY" <<'PY'
+import os, re, sys, json, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+# Call: osv.py <ecosystem> <cache dir> <"more" text with {n}>
+# stdin:  one line per source package  <source>|<installed version>|<new version>
+# stdout: <source>|<installed>|<new>|<advisories, lines separated by tabs>
+# Only advisories that the pending update fixes are listed (fixed version is newer
+# than the installed one and not newer than the new one). Texts stay as OSV has them.
+eco, cdir, more = sys.argv[1], sys.argv[2], sys.argv[3]
+API = os.environ.get("OSV_API", "https://api.osv.dev/v1")   # override for tests
+UA = {"User-Agent": "lxc-update-check", "Content-Type": "application/json"}
+MAX_SHOWN, CACHE_DAYS = 3, 7
+ADV = re.compile(r"^(DSA|DLA|DTSA|USN)-")
+
+
+def http(url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+# --- Debian version comparison (same rules as dpkg --compare-versions)
+def _order(c):
+    if c == "~":
+        return -1
+    if c.isdigit():
+        return 0
+    if c.isalpha():
+        return ord(c)
+    return ord(c) + 256
+
+
+def _part(a, b):
+    i = j = 0
+    while i < len(a) or j < len(b):
+        while (i < len(a) and not a[i].isdigit()) or (j < len(b) and not b[j].isdigit()):
+            ac = _order(a[i]) if i < len(a) else 0
+            bc = _order(b[j]) if j < len(b) else 0
+            if ac != bc:
+                return ac - bc
+            i += 1
+            j += 1
+        while i < len(a) and a[i] == "0":
+            i += 1
+        while j < len(b) and b[j] == "0":
+            j += 1
+        diff = 0
+        while i < len(a) and a[i].isdigit() and j < len(b) and b[j].isdigit():
+            if not diff:
+                diff = ord(a[i]) - ord(b[j])
+            i += 1
+            j += 1
+        if i < len(a) and a[i].isdigit():
+            return 1
+        if j < len(b) and b[j].isdigit():
+            return -1
+        if diff:
+            return diff
+    return 0
+
+
+def _split(v):
+    ep, _, rest = v.partition(":") if ":" in v else ("0", "", v)
+    up, _, rev = rest.rpartition("-") if "-" in rest else (rest, "", "")
+    return int(ep) if ep.isdigit() else 0, up, rev
+
+
+def vcmp(a, b):
+    ea, ua, ra = _split(a)
+    eb, ub, rb = _split(b)
+    if ea != eb:
+        return ea - eb
+    return _part(ua, ub) or _part(ra, rb)
+
+
+# --- OSV queries
+def query_ids(items):
+    """querybatch, following page tokens; returns one id set per item"""
+    out = [set() for _ in items]
+    todo = [(k, {"package": {"name": s, "ecosystem": eco}, "version": i}) for k, (s, i, n) in enumerate(items)]
+    for _ in range(10):
+        if not todo:
+            break
+        res = http(API + "/querybatch", {"queries": [q for _, q in todo]}).get("results", [])
+        nxt = []
+        for (k, q), r in zip(todo, res):
+            out[k].update(v["id"] for v in r.get("vulns", []) if v.get("id"))
+            if r.get("next_page_token"):
+                q = dict(q, page_token=r["next_page_token"])
+                nxt.append((k, q))
+        todo = nxt
+    return out
+
+
+def record(vid):
+    path = os.path.join(cdir, re.sub(r"[^A-Za-z0-9._-]", "_", vid) + ".json")
+    try:
+        if time.time() - os.path.getmtime(path) < CACHE_DAYS * 86400:
+            with open(path) as f:
+                return json.load(f)
+    except (OSError, ValueError):
+        pass
+    try:
+        v = http(API + "/vulns/" + urllib.request.quote(vid, safe=""))
+    except Exception:
+        return None
+    try:
+        os.makedirs(cdir, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(v, f)
+    except OSError:
+        pass
+    return v
+
+
+def fixes(v, src, inst, new):
+    """True if the update from inst to new brings a fix of this advisory"""
+    for a in v.get("affected", []):
+        p = a.get("package", {})
+        if p.get("ecosystem") != eco or p.get("name") != src:
+            continue
+        for r in a.get("ranges", []):
+            for e in r.get("events", []):
+                f = e.get("fixed")
+                if f and vcmp(inst, f) < 0 and vcmp(f, new) <= 0:
+                    return True
+    return False
+
+
+def ids_of(v):
+    return {v["id"]} | set(v.get("aliases", [])) | set(v.get("related", [])) | set(v.get("upstream", []))
+
+
+def cves(v):
+    return sorted({x for x in ids_of(v) if x.startswith("CVE-")})
+
+
+def short(t, n):
+    t = " ".join(t.split())
+    return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + " …"
+
+
+def level(v, src):
+    for s in v.get("severity", []):
+        if s.get("type") == "Ubuntu" and s.get("score"):
+            return s["score"]
+    for a in v.get("affected", []):
+        u = (a.get("ecosystem_specific") or {}).get("urgency", "")
+        if a.get("package", {}).get("name") == src and u and u not in ("not yet assigned", "unimportant"):
+            return u.replace("**", "").strip()
+    return ""
+
+
+def describe(v, src):
+    head = v["id"]
+    extra = [x for x in ((v.get("published") or "")[:10], level(v, src)) if x]
+    if extra:
+        head += " (" + ", ".join(extra) + ")"
+    lines = [head]
+    if v.get("summary"):
+        lines.append(short(v["summary"], 160))
+    det = (v.get("details") or "").strip()
+    # Debian advisories end with the fixed versions per release: not needed here
+    det = re.split(r"\n\s*\n|For the (?:old)?stable distribution", det)[0]
+    if det:
+        lines.append(short(det, 280))
+    c = [x for x in cves(v) if x != v["id"]]
+    if c:
+        lines.append(", ".join(c[:8]) + (" …" if len(c) > 8 else ""))
+    return lines
+
+
+def main():
+    items = []
+    for line in sys.stdin:
+        p = line.rstrip("\n").split("|")
+        if len(p) >= 3 and p[0] and p[1] and p[2]:
+            items.append((p[0], p[1], p[2]))
+    if not items:
+        return
+    ids = query_ids(items)
+    allids = sorted(set().union(*ids))
+    with ThreadPoolExecutor(8) as ex:
+        recs = dict(zip(allids, ex.map(record, allids)))
+    for (src, inst, new), vs in zip(items, ids):
+        found = [recs[i] for i in vs if recs.get(i) and fixes(recs[i], src, inst, new)]
+        # Advisories (DSA/DLA/USN) first and newest first; single CVE entries that an
+        # advisory already covers are dropped, as are duplicates like DEBIAN-CVE-x / CVE-x
+        adv = sorted([v for v in found if ADV.match(v["id"])], key=lambda v: v.get("published", ""), reverse=True)
+        rest = sorted([v for v in found if not ADV.match(v["id"])], key=lambda v: v.get("published", ""), reverse=True)
+        covered, keep = set(), []
+        for v in adv + rest:
+            key = re.sub(r"^(DEBIAN|UBUNTU)-", "", v["id"])
+            if v["id"] in covered or key in covered:
+                continue
+            keep.append(v)
+            covered |= ids_of(v) | {key}
+        lines = []
+        for v in keep[:MAX_SHOWN]:
+            if lines:
+                lines.append("")
+            lines += describe(v, src)
+        if len(keep) > MAX_SHOWN:
+            left = [re.sub(r"^(DEBIAN|UBUNTU)-", "", v["id"]) for v in keep[MAX_SHOWN:]]
+            lines += ["", more.replace("{n}", str(len(left))) + " " + ", ".join(left[:10]) + (" …" if len(left) > 10 else "")]
+        text = "\t".join(l.replace("\t", " ").replace("\r", "").replace("\n", " ") for l in lines)
+        print("%s|%s|%s|%s" % (src, inst, new, text))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        sys.exit(1)
+PY
+
+# sec_lookup <ecosystem> <lines source|installed|new> – fills SECINFO[source] with the
+# advisories (lines separated by tabs); empty if OSV.dev knows none or cannot be reached
+declare -A SECINFO=()
+sec_lookup() {
+    local key="osv|$1|$2" res src inst new text
+    SECINFO=()
+    if [ -n "$REPLAY" ]; then
+        lk_get "$key" || return 0; res=$REPLY
+    else
+        res=$(printf '%s\n' "$2" | timeout 120 python3 "$OSV_PY" "$1" "$STATE/osv" "$(T secinfo_more)" 2>/dev/null)
+        lk_put "$key" "$res"
+    fi
+    while IFS='|' read -r src inst new text; do
+        [ -n "$src" ] && [ -n "$text" ] && SECINFO[$src]=$text
+    done <<< "$res"
+}
 declare -A DOCKC=()
 
 # docker_check <image> <local digests> – result "status|version" in $REPLY
@@ -1629,7 +1937,9 @@ cached_row() {
 add_row() {
     local id=$1 name=$2 state=$3 out=$4
     local os="–" warn="" warndetail="" cs="" csbase="" aptapp="" pkgs=0 sec=0 list="" tag a b c d
-    local -A ver=()
+    local eco="" mark tip p
+    local -A ver=() srcof=() chg=()
+    local -a pkgl=()
     local -a leg=() apps=() docks=() mans=()
     local stags="" stn
     local rerr=0
@@ -1650,14 +1960,54 @@ add_row() {
             MAN)  mans+=("$a|$b|$c") ;;
             APT)  aptapp="$a|$b|${c:-$b}" ;;
             PKG)
-                pkgs=$((pkgs + 1))
-                local mark=""
-                [ "$b" = NEW ] && b=$(T pkg_new)
-                if [ "$d" = 1 ]; then sec=$((sec + 1)); mark="<span class=\"tag bad\">$(esc "$(T tag_security)")</span>"; fi
-                list+="<tr><td>$(esc "$a")</td><td>$(esc "$b")</td><td>$(esc "$c")</td><td>$mark</td></tr>"
-                ;;
+                pkgs=$((pkgs + 1)); pkgl+=("$a|$b|$c|$d")
+                [ "$d" = 1 ] && sec=$((sec + 1)) ;;
+            OSREL)
+                # OSV.dev ecosystem names: Debian:12, Ubuntu:24.04:LTS, Ubuntu:24.10
+                case $a in
+                    debian) [[ $b =~ ^[0-9]+$ ]] && eco="Debian:$b" ;;
+                    ubuntu) [[ $b =~ ^[0-9]+\.[0-9]+$ ]] && eco="Ubuntu:$b" && [ "$c" = 1 ] && eco+=":LTS" ;;
+                esac ;;
+            SRC)  srcof[$a]="$b|$c" ;;
+            CHG)  chg[$a]="$b${c:+|$c}${d:+|$d}" ;;
         esac
     done <<< "$out"
+
+    # --- package list; security updates get a tooltip with what they fix
+    if [ "$sec" -gt 0 ] && [ "$SEC_INFO" = 1 ] && [ -n "$eco" ]; then
+        local q="" qs qi
+        for p in "${pkgl[@]}"; do
+            IFS='|' read -r a b c d <<< "$p"
+            [ "$d" = 1 ] && [ -n "${srcof[$a]:-}" ] || continue
+            IFS='|' read -r qs qi <<< "${srcof[$a]}"
+            q+="$qs|$qi|${c%+b[0-9]*}"$'\n'
+        done
+        q=$(sort -u <<< "$q" | sed '/^$/d')
+        if [ -n "$q" ]; then sec_lookup "$eco" "$q"; else SECINFO=(); fi
+    else
+        SECINFO=()
+    fi
+    for p in "${pkgl[@]}"; do
+        IFS='|' read -r a b c d <<< "$p"
+        mark=""
+        [ "$b" = NEW ] && b=$(T pkg_new)
+        if [ "$d" = 1 ]; then
+            tip=""
+            if [ "$SEC_INFO" = 1 ] && [ -n "${srcof[$a]:-}" ]; then
+                local s=${srcof[$a]%%|*}
+                if [ -n "${SECINFO[$s]:-}" ]; then
+                    tip="$(T secinfo_osv src="$s")"$'\t'"${SECINFO[$s]}"
+                elif [ -n "${chg[$s]:-}" ]; then
+                    tip="$(T secinfo_changelog src="$s" ver="$c")"$'\t'"${chg[$s]}"
+                else
+                    tip=$(T secinfo_none)
+                fi
+                tip=$(esc "${tip//$'\t'/$'\n'}"); tip=" data-tip=\"${tip//$'\n'/"&#10;"}\""
+            fi
+            mark="<span class=\"tag bad\"$tip>$(esc "$(T tag_security)")</span>"
+        fi
+        list+="<tr><td>$(esc "$a")</td><td>$(esc "$b")</td><td>$(esc "$c")</td><td>$mark</td></tr>"
+    done
 
     # --- community-scripts: read the version checks from the app's update script
     if [ -n "$cs" ]; then
@@ -1926,7 +2276,8 @@ except Exception:
         echo "$n|$t|$tot|$use|$av" >> "$STATE/storage.tmp"; count=$((count + 1))
     done <<< "$data"
     mv -f "$STATE/storage.tmp" "$STATE/storage"
-    echo "  storage: $count of ${#used[@]} storages used by containers (${!used[*]})"
+    local names; names=$(printf '%s, ' "${!used[@]}"); names=${names%, }
+    echo "  storage: $count of ${#used[@]} storages used by containers ($names)"
 }
 
 # hsize <KiB> – readable size like Proxmox shows it (GiB/TiB), decimal comma in German
@@ -2161,7 +2512,9 @@ body.report .scanbox { position: relative; }
 .btn.ghost:hover { border-color: var(--accent); filter: none; }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .btn:disabled { opacity: .6; cursor: progress; }
-#scanmsg { font-size: .85rem; color: var(--bad); white-space: pre-line; max-width: 24rem; }
+/* error message: floats in the middle of the window, so it never moves other content */
+#scanmsg { position: fixed; z-index: 50; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: min(28rem, calc(100vw - 2rem)); padding: .85rem 1.1rem; font-size: .9rem; line-height: 1.4; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); white-space: pre-line; cursor: pointer; }
+#scanmsg:empty { display: none; }
 h1 { display: flex; align-items: center; gap: .65rem; margin: 0 0 1rem; font-size: clamp(1.6rem, 3.5vw, 2.1rem); line-height: 1.1; font-weight: 750; letter-spacing: -.025em; }
 h1 .mark svg { width: 66%; height: 66%; }
 h1 sup.ver { align-self: flex-start; margin: .15em 0 0 -.35em; font-size: .34em; font-weight: 600; letter-spacing: 0; line-height: 1; color: var(--mute); }
@@ -2352,6 +2705,8 @@ table.pk th, table.pk td { padding: .35rem .8rem; }
 table.pk thead th { border-bottom: 1px solid var(--line); }
 table.pk td { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; font-size: .82rem; }
 table.pk td:last-child { text-align: right; font-family: inherit; }
+/* package list: highlight the row under the mouse */
+@media (hover: hover) { table.pk tbody tr:hover > td { background: var(--upd-bg); } }
 .tag.mini { font-size: .72rem; padding: 0 .45rem; }
 dialog#prog {
   width: min(34rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--panel);
@@ -2411,7 +2766,6 @@ p.scope { color: var(--mute); }
   .scanbox { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; }
   .stor { position: static; width: auto; flex-basis: 100%; margin-top: .1rem; max-height: none !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); column-gap: 1rem; }
   .scanbox .btn { flex: 1 1 auto; padding: .5rem .8rem; }
-  #scanmsg { flex-basis: 100%; max-width: none; }
   .wrap { overflow: hidden; }
   #ct, #ct > tbody { display: block; width: 100%; }
   #ct > thead { display: none; }
@@ -2530,6 +2884,7 @@ body_attrs() {
     dattr err-server     err_server     file="$CONFIG"
     dattr err-oldserver  err_oldserver
     dattr err-password   err_password   pwfile="$PWFILE"
+    dattr err-pw-typed   err_pw_typed
     dattr err-nopassword err_nopassword pwfile="$PWFILE" file="$CONFIG"
     dattr err-pwneeded   err_pwneeded   pwfile="$PWFILE"
     dattr err-busy       err_busy
@@ -2625,17 +2980,29 @@ function poll() {
 function startWait(fail) { onWaitFail = fail; since = Date.now(); if (!timer) { timer = setInterval(poll, 1000); } }
 function stopWait(text) { clearInterval(timer); timer = null; onWaitFail(text); }
 // Sends a job; if it fails the promise yields the explanation with a suggested fix
-function send(url, body, needPw) {
-  var headers = {}, p = '';
+function b64utf8(t) {
+  var bytes = new TextEncoder().encode(t), bin = '';
+  for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+  return btoa(bin);
+}
+// Sends a job. A password remembered in this browser session that no longer fits
+// (e.g. it was changed on the host) is dropped and asked for once more.
+function send(url, body, needPw, retried) {
+  var headers = {}, p = '', fromStore = false;
   if (needPw) {
-    p = storedPw() || window.prompt(B.pwPrompt) || '';
+    p = storedPw(); fromStore = !!p;
+    if (!p) { p = (window.prompt(B.pwPrompt) || '').trim(); }
     if (!p) { return Promise.reject(B.errPwneeded); }
-    headers['X-Password'] = p;
+    headers['X-Password-B64'] = b64utf8(p.normalize ? p.normalize('NFC') : p);
   }
   return fetch(url, { method: 'POST', headers: headers, body: body }).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (d) {
       if (r.status === 202) { if (needPw) { keepPw(p); } return; }
-      if (r.status === 401) { forgetPw(); throw B.errPassword; }
+      if (r.status === 401) {
+        forgetPw();
+        if (fromStore && !retried) { return send(url, body, needPw, true); }
+        throw B.errPassword + '\n' + B.errPwTyped.replace('{n}', Array.from(p).length);
+      }
       if (r.status === 403) { throw B.errNopassword; }
       if (r.status === 409) { throw B.errBusy; }
       if (r.status === 400) { throw B.errInvalid.replace('{field}', d.field || '?'); }
@@ -2702,6 +3069,7 @@ cfg_input LANG_FILE "<select id=\"f_LANG_FILE\">$opts</select>" "$(T cfg_LANG_FI
 # The token itself is never shown
 if [ -n "$GITHUB_TOKEN" ]; then tok=$(T cfg_token_set); else tok=$(T cfg_token_unset); fi
 cfg_input GITHUB_TOKEN "<input id=\"f_GITHUB_TOKEN\" type=\"password\" autocomplete=\"off\" placeholder=\"$(esc "$tok, $(T cfg_token_keep)")\"><label class=\"sub\"><input id=\"f_TOKEN_REMOVE\" type=\"checkbox\">$(esc "$(T cfg_token_remove)")</label>" "$(T cfg_GITHUB_TOKEN)"
+cfg_input SEC_INFO "<input id=\"f_SEC_INFO\" type=\"checkbox\"$(checked "$SEC_INFO")>" "$(T cfg_SEC_INFO)"
 cfg_input CRON_ENABLED "<input id=\"f_CRON_ENABLED\" type=\"checkbox\"$(checked "$CRON_ENABLED")>" "$(T cfg_CRON_ENABLED)"
 crontip=$(esc "$(T tip_cron_examples)"); crontip=${crontip//$'\n'/"&#10;"}
 cfg_input CRON_SCHEDULE "<input id=\"f_CRON_SCHEDULE\" type=\"text\" class=\"mono\" spellcheck=\"false\" autocomplete=\"off\" title=\"$crontip\" value=\"$(esc "$CRON_SCHEDULE")\"><div class=\"sub\"><span data-tip tabindex=\"0\" title=\"$crontip\">$(esc "$(T cron_examples)")</span><a id=\"cronguru\" href=\"https://crontab.guru/\" target=\"_blank\" rel=\"noopener\">$(esc "$(T cron_guru)")</a></div>" "$(T cfg_CRON_SCHEDULE)"
@@ -2768,6 +3136,7 @@ function fail(text) {
 saveBtn.addEventListener('click', function () {
   var data = {
     INCLUDE_HOST: field('INCLUDE_HOST').checked ? '1' : '0',
+    SEC_INFO: field('SEC_INFO').checked ? '1' : '0',
     CRON_ENABLED: field('CRON_ENABLED').checked ? '1' : '0',
     CRON_SCHEDULE: field('CRON_SCHEDULE').value.trim().replace(/\s+/g, ' '),
     TIMEOUT: field('TIMEOUT').value.trim(),
@@ -2977,7 +3346,7 @@ TMP=$(mktemp "$OUT_DIR/.index.XXXXXX")
 {
 page_head "$(T app_title)"
 cat <<HTML
-<body class="report"$(body_attrs)$(dattr show btn_show)$(dattr hide btn_hide)$(dattr scan btn_scan)$(dattr scanning btn_scanning)$(dattr prog-starting prog_starting)$(dattr prog-step prog_step)$(dattr prog-finishing prog_finishing)$(dattr snap-prompt snap_prompt)$(dattr snap-badname snap_badname)$(dattr snap-running snap_running)$(dattr snap-ok snap_ok)$(dattr prog-title prog_title)$(dattr prog-title-snap prog_title_snap)$(dattr prog-title-del prog_title_del)$(dattr prog-title-rb prog_title_rb)$(dattr snap-btn-rollback snap_btn_rollback)$(dattr snap-btn-delete snap_btn_delete)$(dattr confirm-delete confirm_delete)$(dattr confirm-rollback confirm_rollback)$(dattr confirm-rollback-newer confirm_rollback_newer)$(dattr confirm-rollback-type confirm_rollback_type)$(dattr confirm-mismatch confirm_mismatch)$(dattr del-running del_running)$(dattr rb-running rb_running)$(dattr del-ok del_ok)$(dattr del-fail del_fail)$(dattr rb-ok rb_ok)$(dattr rb-fail rb_fail)$(dattr snap-fail snap_fail)$(dattr snaplist-title snaplist_title)$(dattr snaplist-empty snaplist_empty)$(dattr snaplist-name snaplist_name)$(dattr snaplist-date snaplist_date)$(dattr snaplist-note snaplist_note)$(dattr snapinfo-title snapinfo_title)$(dattr snapinfo-intro snapinfo_intro)$(dattr snapinfo-pick snapinfo_pick)$(dattr snapinfo-none snapinfo_none)$(dattr snapinfo-rb-title snapinfo_rb_title)$(dattr snapinfo-rb-expl snapinfo_rb_expl)$(dattr snapinfo-del-title snapinfo_del_title)$(dattr snapinfo-del-expl snapinfo_del_expl)$(dattr snapinfo-list-title snapinfo_list_title)$(dattr copy help_copy)$(dattr copied help_copied)$(dattr copy-failed help_copy_failed)>
+<body class="report"$(body_attrs)$(dattr show btn_show)$(dattr hide btn_hide)$(dattr scan btn_scan)$(dattr scanning btn_scanning)$(dattr prog-starting prog_starting)$(dattr prog-step prog_step)$(dattr prog-finishing prog_finishing)$(dattr snap-prompt snap_prompt)$(dattr snap-badname snap_badname)$(dattr snap-running snap_running)$(dattr snap-ok snap_ok)$(dattr prog-title prog_title)$(dattr prog-title-snap prog_title_snap)$(dattr prog-title-del prog_title_del)$(dattr prog-title-rb prog_title_rb)$(dattr snap-btn-rollback snap_btn_rollback)$(dattr snap-btn-delete snap_btn_delete)$(dattr confirm-delete confirm_delete)$(dattr confirm-rollback confirm_rollback)$(dattr confirm-rollback-newer confirm_rollback_newer)$(dattr confirm-rollback-type confirm_rollback_type)$(dattr confirm-word confirm_word)$(dattr confirm-mismatch confirm_mismatch)$(dattr del-running del_running)$(dattr rb-running rb_running)$(dattr del-ok del_ok)$(dattr del-fail del_fail)$(dattr rb-ok rb_ok)$(dattr rb-fail rb_fail)$(dattr snap-fail snap_fail)$(dattr snaplist-title snaplist_title)$(dattr snaplist-empty snaplist_empty)$(dattr snaplist-name snaplist_name)$(dattr snaplist-date snaplist_date)$(dattr snaplist-note snaplist_note)$(dattr snapinfo-title snapinfo_title)$(dattr snapinfo-intro snapinfo_intro)$(dattr snapinfo-pick snapinfo_pick)$(dattr snapinfo-none snapinfo_none)$(dattr snapinfo-rb-title snapinfo_rb_title)$(dattr snapinfo-rb-expl snapinfo_rb_expl)$(dattr snapinfo-del-title snapinfo_del_title)$(dattr snapinfo-del-expl snapinfo_del_expl)$(dattr snapinfo-list-title snapinfo_list_title)$(dattr copy help_copy)$(dattr copied help_copied)$(dattr copy-failed help_copy_failed)>
 <main>
 <header class="top">
   <div>
@@ -2989,11 +3358,11 @@ cat <<HTML
   <div class="scanbox">
     <button id="scan" class="btn">$(esc "$(T btn_scan)")</button>
     <a class="btn ghost" href="config.html">$(esc "$(T btn_config)")</a>
-    <span id="scanmsg" role="status"></span>
     $(storage_html)
   </div>
 </header>
 <p id="snapres" class="okbox top" role="status" hidden></p>
+<div id="scanmsg" role="alert"></div>
 <div class="wrap">
 <div class="mhead" aria-hidden="true"><span>$(esc "$(T col_container)")</span><span>$(esc "$(T col_installed)")</span><span>$(esc "$(T col_latest)")</span><span></span></div>
 <table id="ct">
@@ -3081,19 +3450,26 @@ function showProgress(s) {
 }
 onProgress = showProgress;
 document.getElementById('progclose').addEventListener('click', function () { dlg.close(); });
+// show an error in the middle of the window; a click or 10 s hide it again
+var msgTimer = null;
+function setMsg(text) {
+  clearTimeout(msgTimer); scanMsg.textContent = text || '';
+  if (text) { msgTimer = setTimeout(function () { scanMsg.textContent = ''; }, 10000); }
+}
+scanMsg.addEventListener('click', function () { setMsg(''); });
 function fail(text) {
-  setBusy(false); scanMsg.textContent = text || '';
+  setBusy(false); setMsg(text);
   progErr.textContent = text || ''; progErr.hidden = !text; progCur.textContent = '';
 }
 function openProgress() { if (dlg.showModal && !dlg.open) { dlg.showModal(); } }
 function begin(text, quiet) {
-  scanMsg.textContent = ''; progErr.hidden = true;
+  setMsg(''); progErr.hidden = true;
   setBusy(true, text); showProgress(null);
   if (!quiet) { openProgress(); }
   startWait(fail);
 }
 function run(url, needPw, text) {
-  scanMsg.textContent = '';
+  setMsg('');
   pendingAction = url.split('?')[0]; pendingText = text;
   send(url, null, needPw).then(function () { begin(text); }, fail);
 }
@@ -3176,9 +3552,10 @@ function snapOp(op, id, cname, s, newer) {
     var text = fill(B.confirmRollback);
     if (newer.length) { text += B.confirmRollbackNewer.replace('{list}', newer.map(function (n) { return n.name; }).join(', ')); }
     if (!window.confirm(text)) { return; }
-    var typed = window.prompt(fill(B.confirmRollbackType), '');
+    var typed = window.prompt(fill(B.confirmRollbackType).replace('{word}', B.confirmWord), '');
     if (typed === null) { return; }
-    if (typed.trim() !== s.name) { window.alert(B.confirmMismatch); return; }
+    // confirmation word of the current language (ja / yes), case does not matter
+    if (typed.trim().toLowerCase() !== B.confirmWord.toLowerCase()) { window.alert(B.confirmMismatch); return; }
   }
   sdlg.close();
   snapBox.hidden = true;
